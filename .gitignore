@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+gravacoes/
+perfil/
+config.json
+erro.log
+versao.txt

@@ -18,8 +18,9 @@ PRESETS = {   # testes rápidos: cada clique já liga/reinicia com a config
     "2 Limpa": dict(mode="ia", nr=100, eq=100, makeup=8.0, tone=dict(box_db=-2.0, presence_db=2.0)),
     "3 Perto do mic": dict(mode="ia", nr=100, eq=110, makeup=10.0,
                            tone=dict(bass_db=3.0, box_db=-4.0, presence_db=3.0, air_db=1.5)),
-    "4 Locutor": dict(mode="ia", nr=95, eq=100, makeup=12.0,
-                      tone=dict(bass_db=6.0, box_db=-4.0, presence_db=3.0, air_db=2.5)),
+    "4 Locutor": dict(mode="ia", nr=100, eq=100, makeup=14.0,
+                      tone=dict(pitch_st=-2.0, bass_db=9.0, box_db=-6.0, presence_db=4.0, air_db=3.5,
+                                ratio=5.0, thr=-30.0)),
     "5 Leve (PC fraco)": dict(mode="leve", nr=80, eq=100, makeup=8.0, tone=dict(box_db=-2.0, presence_db=2.0)),
 }
 MODES = {"Automático (IA se o PC aguentar)": "auto", "Leve (regra do seu ruído, sem travar)": "leve",

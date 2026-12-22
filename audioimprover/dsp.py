@@ -285,6 +285,37 @@ class Tone:
         return y
 
 
+class PitchShifter:
+    """Engrossa a voz: abaixa o tom alguns semitons (linha de atraso com 2 leituras cruzadas, ~30 ms)."""
+
+    def __init__(self, semitones=0.0, window=1440):
+        self.ratio = 2 ** (semitones / 12)
+        self.win = window
+        self.buf = np.zeros(window * 4)
+        self.w = 0          # posição de escrita
+        self.phase = 0.0    # 0..1 ao longo da janela
+
+    def process(self, x):
+        if self.ratio == 1.0:
+            return x
+        n, L, W = len(x), len(self.buf), self.win
+        step = (1 - self.ratio) / W     # quanto o atraso cresce por amostra
+        widx = (self.w + np.arange(n)) % L
+        self.buf[widx] = x
+        ph = (self.phase + step * np.arange(n)) % 1.0
+        out = np.zeros(n)
+        for k in (0.0, 0.5):
+            p = (ph + k) % 1.0
+            r = widx - (2 + p * W)
+            i0 = np.floor(r).astype(int)
+            f = r - i0
+            s = (1 - f) * self.buf[i0 % L] + f * self.buf[(i0 + 1) % L]
+            out += s * np.sin(np.pi * p) ** 2   # duas janelas sen² somam 1
+        self.phase = (self.phase + step * n) % 1.0
+        self.w = (self.w + n) % L
+        return out
+
+
 class DeEsser:
     """Abaixa só os agudos (5 kHz+) quando o 'sss' fica forte demais em relação à voz."""
 
@@ -382,6 +413,7 @@ class VoiceChain:
         if self.nr is None:
             self.nr = self._light(nr_strength)
         self.tone = Tone()
+        self.pitch = PitchShifter(0.0)
         self.deess = DeEsser()
         self.use_deess = True
         self.comp = Compressor(makeup_db=makeup_db)
@@ -423,6 +455,7 @@ class VoiceChain:
             return x
         if self.use_eq:
             y, self.fir_zi = signal.lfilter(self.fir, 1.0, y, zi=self.fir_zi)
+        y = self.pitch.process(y)
         y = self.tone.process(y)
         if self.use_deess:
             y = self.deess.process(y)

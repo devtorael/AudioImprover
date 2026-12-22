@@ -9,7 +9,7 @@ import numpy as np
 import sounddevice as sd
 
 from . import devices
-from .dsp import HOP, SR, Profile, VoiceChain, min_phase_fir
+from .dsp import HOP, SR, PitchShifter, Profile, VoiceChain, min_phase_fir
 from .paths import MODEL
 
 MAX_QUEUE = 6   # blocos de 10 ms; acima disso descarta para não acumular atraso
@@ -119,7 +119,11 @@ class Engine:
                            neural_model=None if mode == "leve" else MODEL)
         if mode == "auto" and chain.neural and not _fast_enough(chain):
             chain.downgrade()
-        chain.tone.set(**(tone or {}))
+        tone = dict(tone or {})
+        chain.pitch = PitchShifter(tone.pop("pitch_st", 0.0))
+        if "ratio" in tone:   # compressão "de rádio"
+            chain.comp.ratio, chain.comp.thr = tone.pop("ratio"), tone.pop("thr", chain.comp.thr)
+        chain.tone.set(**tone)
         self.auto = mode == "auto"
         self.slow = 0
         chain.use_nr = use_nr
